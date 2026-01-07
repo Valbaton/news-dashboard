@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gunova Dashboard - Financial Edition</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body { 
+            margin: 0; 
+            background: linear-gradient(135deg, #010B3E, #1462CE, #010B3E);
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            overflow: hidden; 
+        }
+
+        /* --- BARRA DE CONTROL SUPERIOR --- */
+        #controls {
+            position: relative; 
+            width: 99%; 
+            margin: 5px auto; 
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            border-radius: 8px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            box-sizing: border-box; 
+            flex-shrink: 0; 
+            z-index: 100;
+        }
+
+        .brand { font-weight: bold; letter-spacing: 1px; color: #00d2ff; margin-right: auto; display: flex; align-items: center; gap: 10px;}
+        .brand span { font-size: 0.8rem; opacity: 0.7; font-weight: normal; color: white; border-left: 1px solid rgba(255,255,255,0.3); padding-left: 10px;}
+
+        /* Botones y Selectores */
+        button {
+            padding: 8px 12px;
+            background: linear-gradient(90deg, #00d2ff 0%, #3a7bd5 100%);
+            color: white; border: none; border-radius: 6px;
+            cursor: pointer; font-weight: bold; font-size: 0.85rem;
+            white-space: nowrap; transition: transform 0.2s;
+        }
+        button:hover { transform: scale(1.05); }
+        button.secondary { background: rgba(255, 255, 255, 0.15); }
+        button.icon-btn { background: transparent; border: 1px solid rgba(255,255,255,0.2); padding: 8px;}
+        button.danger { background: rgba(255, 50, 50, 0.6); padding: 5px 10px; font-size: 0.8rem; }
+
+        select {
+            padding: 8px 10px; border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.5); color: white;
+            outline: none; cursor: pointer; font-weight: bold; font-size: 0.85rem;
+        }
+        select option { background-color: #010B3E; }
+        .swap-control { border-color: #00d2ff; color: #e0f7fa; }
+
+        /* --- GRID DE VIDEOS --- */
+        #video-grid {
+            flex-grow: 1; width: 100%; display: grid; gap: 2px; 
+            padding: 0 5px; box-sizing: border-box;
+            background-color: transparent; overflow: hidden; 
+            transition: all 0.5s ease; 
+        }
+
+        .video-container {
+            width: 100%; height: 100%; background: #000;
+            position: relative; overflow: hidden; border-radius: 4px;
+        }
+
+        .video-label {
+            position: absolute; top: 5px; left: 5px;
+            background: rgba(0,0,0,0.8); color: white;
+            padding: 2px 8px; border-radius: 3px;
+            font-size: 0.7rem; pointer-events: none; z-index: 5;
+            border-left: 3px solid #00d2ff;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* Layouts */
+        .layout-focus-1 { grid-template-columns: repeat(3, 1fr) !important; grid-template-rows: 65% 1fr !important; }
+        .layout-focus-1 .video-container:first-child { grid-column: 1 / -1; grid-row: 1 / 2; border: 2px solid #00d2ff; }
+        .layout-focus-2 { grid-template-columns: repeat(4, 1fr) !important; grid-template-rows: 60% 1fr !important; }
+        .layout-focus-2 .video-container:nth-child(1) { grid-column: 1 / 3; grid-row: 1 / 2; border: 2px solid #00d2ff; }
+        .layout-focus-2 .video-container:nth-child(2) { grid-column: 3 / 5; grid-row: 1 / 2; border: 2px solid #00d2ff; }
+
+        /* --- BARRA INFERIOR (INFO BAR) --- */
+        #info-bar {
+            height: 35px;
+            background: rgba(0,0,0,0.85); /* Un poco más oscuro para legibilidad */
+            border-top: 1px solid rgba(255,255,255,0.15);
+            display: flex;
+            justify-content: space-between; /* Separa Relojes (Izq) de Mercado (Der) */
+            align-items: center;
+            padding: 0 20px;
+            font-size: 0.85rem;
+            color: #ccc;
+            font-family: 'Consolas', 'Roboto Mono', monospace; 
+            z-index: 100;
+        }
+
+        /* Grupo de Relojes */
+        .clock-group { display: flex; gap: 25px; }
+        .clock-item { display: flex; gap: 6px; align-items: center;}
+        .clock-city { color: #00d2ff; font-weight: bold; font-size: 0.8rem;}
+        .clock-time { color: white; }
+
+        /* Grupo de Mercado (Divisas) */
+        .market-group { display: flex; gap: 20px; align-items: center; }
+        .market-label { font-weight: bold; color: #ffd700; margin-right: 5px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px;}
+        
+        .currency-item { 
+            display: flex; gap: 8px; align-items: center; 
+            background: rgba(255,255,255,0.05);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .curr-name { color: white; font-weight: bold; }
+        .curr-val { font-size: 0.85rem; display: flex; gap: 4px;}
+        .val-buy { color: #aaa; }
+        .val-sell { color: white; }
+        .curr-arrow { font-size: 0.7rem; width: 10px;}
+        
+        /* Colores para subida/bajada */
+        .up { color: #00ff00; }
+        .down { color: #ff4444; }
+
+        /* Separador vertical sutil */
+        .divider { width: 1px; height: 15px; background: rgba(255,255,255,0.2); }
+
+        /* --- MODAL --- */
+        #settingsModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(5px); z-index: 1000;
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: rgba(30, 30, 60, 0.95); border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 500px; max-width: 90%; padding: 25px; border-radius: 15px;
+            display: flex; flex-direction: column; gap: 15px; max-height: 80vh; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;}
+        .url-row { display: flex; gap: 10px; margin-bottom: 5px; }
+        .url-row input { flex-grow: 1; padding: 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.4); color: white; outline: none; }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <div class="brand">GUNOVA <span>| FINANCIAL NEWS</span></div>
+        
+        <select id="layoutSelect" onchange="cambiarVista(); guardarEstado();">
+            <option value="mosaic">💠 Mosaico</option>
+            <option value="focus1">📺 Principal (1)</option>
+            <option value="focus2">📺 Comparativo (2)</option>
+        </select>
+
+        <select id="swapSelect1" class="swap-control" onchange="rotarPosicion(0, this)">
+            <option value="" disabled selected>P1 ↔ Swap</option>
+        </select>
+
+        <select id="swapSelect2" class="swap-control" onchange="rotarPosicion(1, this)">
+            <option value="" disabled selected>P2 ↔ Swap</option>
+        </select>
+
+        <button onclick="abrirModal()" class="secondary">⚙️ Fuentes</button>
+        <button onclick="toggleFullScreen()" class="icon-btn" title="Pantalla Completa">⛶</button>
+    </div>
+
+    <div id="video-grid"></div>
+
+    <div id="info-bar">
+        <div class="clock-group" id="clock-container"></div>
+        
+        <div class="market-group">
+            <span class="market-label">MERCADO (PEN)</span>
+            <div id="market-container" style="display: flex; gap: 15px;"></div>
+        </div>
+    </div>
+
+    <div id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Gestión de Fuentes</span>
+                <button class="danger" onclick="restaurarPorDefecto()">Restaurar Default</button>
+            </div>
+            <div id="urlListContainer"></div>
+            <button class="secondary" onclick="agregarCampoURL()">+ Añadir canal</button>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                <button class="secondary" onclick="cerrarModal()">Cancelar</button>
+                <button onclick="guardarCambios()">💾 Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUrls = []; 
+        const STORAGE_KEY_URLS = 'gunova_urls_v1';
+        const STORAGE_KEY_LAYOUT = 'gunova_layout_v1';
+
+        const defaultUrls = [
+            "https://www.youtube.com/watch?v=Nk6WUUuWPaM",
+            "https://www.youtube.com/watch?v=0_MZsnk8qPI",
+            "https://www.youtube.com/watch?v=K7PomtnWnjU",
+            "https://www.youtube.com/watch?v=f39oHo6vFLg",
+            "https://www.youtube.com/watch?v=iEpJwprxDdk",
+            "https://www.youtube.com/watch?v=gCNeDWCI0vo"
+        ];
+
+        // DATOS DE MERCADO BASE (Referenciales 2026 para USD/PEN)
+        // Estructura: Moneda, Compra Base, Venta Base, Spread
+        const marketData = [
+            { name: "USD", buy: 3.357, sell: 3.366, spread: 0.002 },
+            { name: "EUR", buy: 3.928, sell: 4.091, spread: 0.003 },
+            { name: "JPY", buy: 0.021, sell: 0.023, spread: 0.0005 }, // Yen es muy bajo vs Sol
+            { name: "GBP", buy: 4.219, sell: 4.598, spread: 0.004 }
+        ];
+
+        window.onload = function() {
+            cargarEstado();
+            iniciarRelojes();
+            iniciarMercado(); // Arranca el simulador financiero
+        }
+
+        // --- SISTEMA FINANCIERO (SIMULADOR) ---
+        function iniciarMercado() {
+            renderMarket();
+            // Actualizar precios cada 3 segundos para efecto "Live"
+            setInterval(() => {
+                fluctuatePrices();
+                renderMarket();
+            }, 3000);
+        }
+
+        function fluctuatePrices() {
+            marketData.forEach(currency => {
+                // Genera un cambio minúsculo aleatorio (-0.001 a +0.001)
+                const change = (Math.random() - 0.5) * currency.spread;
+                currency.buy += change;
+                currency.sell += change;
+                // Guardamos la dirección para la flechita
+                currency.trend = change > 0 ? 'up' : 'down';
+            });
+        }
+
+        function renderMarket() {
+            const container = document.getElementById('market-container');
+            let html = '';
+            
+            marketData.forEach((curr, index) => {
+                const arrow = curr.trend === 'up' ? '▲' : '▼';
+                const colorClass = curr.trend === 'up' ? 'up' : 'down';
+                
+                // Formateo de decimales: JPY necesita más decimales
+                const digits = curr.name === 'JPY' ? 4 : 3;
+                
+                html += `
+                    <div class="currency-item">
+                        <span class="curr-name">${curr.name}</span>
+                        <div class="curr-val">
+                            <span class="val-buy">C:${curr.buy.toFixed(digits)}</span>
+                            <span class="val-sell">V:${curr.sell.toFixed(digits)}</span>
+                            <span class="curr-arrow ${colorClass}">${arrow}</span>
+                        </div>
+                    </div>
+                `;
+                // Añadir separador visual si no es el último
+                if (index < marketData.length - 1) {
+                    html += `<div class="divider"></div>`;
+                }
+            });
+            container.innerHTML = html;
+        }
+
+        // --- RELOJES ---
+        function iniciarRelojes() {
+            const zones = [
+                { city: 'LIMA', zone: 'America/Lima' },
+                { city: 'NY', zone: 'America/New_York' },
+                { city: 'LONDRES', zone: 'Europe/London' },
+                { city: 'TOKYO', zone: 'Asia/Tokyo' }
+            ];
+            const container = document.getElementById('clock-container');
+            
+            setInterval(() => {
+                let html = '';
+                zones.forEach(z => {
+                    const time = new Date().toLocaleTimeString('es-PE', { 
+                        timeZone: z.zone, hour: '2-digit', minute: '2-digit' 
+                    });
+                    html += `<div class="clock-item"><span class="clock-city">${z.city}</span> <span class="clock-time">${time}</span></div>`;
+                });
+                container.innerHTML = html;
+            }, 1000);
+        }
+
+        // --- CORE & PERSISTENCIA ---
+        function cargarEstado() {
+            const savedUrls = localStorage.getItem(STORAGE_KEY_URLS);
+            currentUrls = savedUrls ? JSON.parse(savedUrls) : [...defaultUrls];
+            const savedLayout = localStorage.getItem(STORAGE_KEY_LAYOUT);
+            document.getElementById('layoutSelect').value = savedLayout || "focus2";
+            renderGrid();
+            actualizarSelectoresSwap();
+        }
+
+        function guardarEstado() {
+            localStorage.setItem(STORAGE_KEY_URLS, JSON.stringify(currentUrls));
+            localStorage.setItem(STORAGE_KEY_LAYOUT, document.getElementById('layoutSelect').value);
+        }
+
+        function restaurarPorDefecto() {
+            if(confirm("¿Restaurar configuración inicial?")) {
+                currentUrls = [...defaultUrls];
+                guardarEstado();
+                renderGrid();
+                actualizarSelectoresSwap();
+                cerrarModal();
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('video-grid');
+            grid.innerHTML = ''; 
+            const layout = document.getElementById('layoutSelect').value;
+
+            currentUrls.forEach((url, index) => {
+                const videoId = extraerID(url);
+                if (videoId) {
+                    const div = document.createElement('div');
+                    div.className = 'video-container';
+                    let labelText = `CH ${index + 1}`;
+                    
+                    if (layout === 'focus1' && index === 0) labelText = "★ MAIN";
+                    if (layout === 'focus2') {
+                        if (index === 0) labelText = "★ A";
+                        if (index === 1) labelText = "★ B";
+                    }
+
+                    div.innerHTML = `<div class="video-label">${labelText}</div><iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&controls=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+                    grid.appendChild(div);
+                }
+            });
+            cambiarVista(); 
+        }
+
+        // --- MODAL & UTILS ---
+        function abrirModal() {
+            const container = document.getElementById('urlListContainer');
+            container.innerHTML = ''; 
+            currentUrls.forEach(url => crearInputRow(url, container));
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+        function cerrarModal() { document.getElementById('settingsModal').style.display = 'none'; }
+        function agregarCampoURL() { crearInputRow('', document.getElementById('urlListContainer')); }
+        
+        function crearInputRow(valor, container) {
+            const row = document.createElement('div'); row.className = 'url-row';
+            row.innerHTML = `<input type="text" value="${valor}" placeholder="https://youtube.com/..." /><button class="danger" onclick="this.parentNode.remove()">✕</button>`;
+            container.appendChild(row);
+        }
+
+        function guardarCambios() {
+            const inputs = document.querySelectorAll('#urlListContainer input');
+            const newUrls = Array.from(inputs).map(i => i.value.trim()).filter(v => v.length > 0);
+            if (newUrls.length === 0) return alert("Se requiere al menos 1 fuente.");
+            currentUrls = newUrls;
+            guardarEstado(); renderGrid(); actualizarSelectoresSwap(); cerrarModal();
+        }
+
+        function toggleFullScreen() {
+            !document.fullscreenElement ? document.documentElement.requestFullscreen() : document.exitFullscreen();
+        }
+
+        function actualizarSelectoresSwap() {
+            ['swapSelect1', 'swapSelect2'].forEach((id, idx) => {
+                const sel = document.getElementById(id);
+                sel.innerHTML = `<option value="" disabled selected>P${idx+1} ↔ Swap</option>`;
+                currentUrls.forEach((_, i) => {
+                    if (i !== idx) sel.innerHTML += `<option value="${i}">Fuente ${i+1}</option>`;
+                });
+            });
+        }
+
+        function rotarPosicion(target, el) {
+            const src = parseInt(el.value);
+            if (!isNaN(src)) {
+                [currentUrls[target], currentUrls[src]] = [currentUrls[src], currentUrls[target]];
+                guardarEstado(); renderGrid(); actualizarSelectoresSwap();
+            }
+        }
+
+        function cambiarVista() {
+            const layout = document.getElementById('layoutSelect').value;
+            const grid = document.getElementById('video-grid');
+            grid.className = ''; 
+            if (layout === 'focus1') grid.classList.add('layout-focus-1');
+            if (layout === 'focus2') grid.classList.add('layout-focus-2');
+            if (layout === 'mosaic') {
+                let cols = Math.ceil(Math.sqrt(currentUrls.length));
+                if (currentUrls.length === 2) cols = 2;
+                if (currentUrls.length === 6) cols = 3;
+                grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            }
+            // Actualizar etiquetas si es necesario (simple re-render)
+            const labels = document.querySelectorAll('.video-label');
+            labels.forEach((l, i) => {
+                 if (layout === 'focus1') l.innerText = (i===0) ? "★ MAIN" : `CH ${i+1}`;
+                 else if (layout === 'focus2') l.innerText = (i===0) ? "★ A" : (i===1 ? "★ B" : `CH ${i+1}`);
+                 else l.innerText = `CH ${i+1}`;
+            });
+        }
+
+        function extraerID(url) {
+            const match = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+    </script>
+</body>
+</html>
