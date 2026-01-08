@@ -1,4 +1,4 @@
-# 🌍 Gunova Dashboard - Financial Edition
+# 🌍 News Dashboard - Financial Edition
 
 > ⚠️ **Estado del Proyecto:** Fase de Prueba (Beta v1.0)
 >
